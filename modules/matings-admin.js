@@ -1,5 +1,6 @@
 const express = require("express");
 const { dataOwnerScope } = require("../utils/access");
+const { mergeLitterSpacingHistory, isLitterFromMother } = require("../utils/litterSpacingHistory");
 const {
   addMonths,
   addDays,
@@ -357,6 +358,21 @@ function statusLabel(value) {
   return STATUS_GROUPS.find((group) => group.key === value)?.label || "Para Acasalar";
 }
 
+function isN22(value) {
+  return String(value || "").split(/[-–—]/)[0].trim().replace(/\s+/g, " ").toLowerCase() === "n 22";
+}
+
+function hasN22Offspring(female, litters, offspring) {
+  if (offspring.some((kitten) => kitten.motherId === female.id && isN22(kitten.emsCode))) return true;
+  const chip = String(female.microchip || "").replace(/\D/g, "");
+  return litters.some((litter) => {
+    const litterChip = String(litter.femaleMicrochip || "").replace(/\D/g, "");
+    const sameMother = chip && litterChip ? chip === litterChip
+      : Boolean(female.name && cleanNameToken(litter.femaleName) === cleanNameToken(female.name));
+    return sameMother && litter.kittens.some((kitten) => isN22(kitten.emsEyes || kitten.kittenCat?.emsCode));
+  });
+}
+
 module.exports = (prisma, requireAuth, requirePermission) => {
   const router = express.Router();
 
@@ -422,6 +438,20 @@ module.exports = (prisma, requireAuth, requirePermission) => {
     });
 
     const planMap = new Map(plans.map((plan) => [plan.femaleCatId, plan]));
+    const [litters, offspring] = await Promise.all([
+      prisma.litter.findMany({
+        where: scopedOwner,
+        select: {
+          femaleName: true, femaleMicrochip: true,
+          litterBirthDate: true, _count: { select: { kittens: true } },
+          kittens: { select: { emsEyes: true, kittenCat: { select: { emsCode: true } } } },
+        },
+      }),
+      prisma.cat.findMany({
+        where: { ...scopedOwner, motherId: { in: females.map((cat) => cat.id) } },
+        select: { motherId: true, emsCode: true },
+      }),
+    ]);
 
     const grouped = Object.fromEntries(STATUS_GROUPS.map((group) => [group.key, []]));
 
@@ -432,7 +462,10 @@ module.exports = (prisma, requireAuth, requirePermission) => {
       )
       .forEach((female) => {
       const plan = planMap.get(female.id);
-      const litterHistory = normalizeLitterHistoryDates(safeJsonParse(plan?.litterHistoryJson));
+      const litterHistory = normalizeLitterHistoryDates(mergeLitterSpacingHistory(
+        litters.filter((litter) => isLitterFromMother(litter, female)),
+        safeJsonParse(plan?.litterHistoryJson)
+      ));
       const nextCrossDate = computeNextCrossDate(female.birthDate, litterHistory);
       const dppDate = computeDpp(plan?.matingStartDate, plan?.matingEndDate);
       const gestationDays = computeGestationDays(plan?.matingStartDate, plan?.matingEndDate);
@@ -443,8 +476,10 @@ module.exports = (prisma, requireAuth, requirePermission) => {
       const fatherName = female.father?.name || female.fatherName || "-";
       const motherName = female.mother?.name || female.motherName || "-";
       const excessLitterWarning = hasExcessLitterWarning(litterHistory);
-      const femaleDisplayName = buildDisplayName(female);
-      const femaleShortName = nameWithoutCattery(female.name || femaleDisplayName, female) || femaleDisplayName;
+      const marker = hasN22Offspring(female, litters, offspring) ? " - (M)" : "";
+      const baseDisplayName = buildDisplayName(female);
+      const femaleDisplayName = baseDisplayName + marker;
+      const femaleShortName = (nameWithoutCattery(female.name || baseDisplayName, female) || baseDisplayName) + marker;
 
       grouped[status] = grouped[status] || [];
       grouped[status].push({
@@ -526,7 +561,7 @@ module.exports = (prisma, requireAuth, requirePermission) => {
 
       const female = await prisma.cat.findUnique({
         where: { id: femaleCatId },
-        select: { ownerId: true },
+        select: { ownerId: true, name: true, microchip: true },
       });
       if (!female || female.ownerId !== req.session.userId) {
         return res.status(403).send("Você não tem acesso a esta gata.");
@@ -545,7 +580,20 @@ module.exports = (prisma, requireAuth, requirePermission) => {
           return res.status(403).send("Você não tem acesso a este macho.");
         }
       }
-      const litterHistory = normalizeLitterHistoryDates(req.body.litterHistoryDates);
+      const registeredLitters = await prisma.litter.findMany({
+        where: {
+          ...ownerScope(req),
+          OR: [
+            ...(female.microchip ? [{ femaleMicrochip: female.microchip }] : []),
+            ...(female.name ? [{ femaleName: female.name }] : []),
+          ],
+        },
+        select: { femaleName: true, femaleMicrochip: true, litterBirthDate: true, _count: { select: { kittens: true } } },
+      });
+      const litterHistory = normalizeLitterHistoryDates(mergeLitterSpacingHistory(
+        registeredLitters.filter((litter) => isLitterFromMother(litter, female)),
+        normalizeLitterHistoryDates(req.body.litterHistoryDates)
+      ));
 
       const payload = {
         ownerId: female?.ownerId || null,

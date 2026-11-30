@@ -116,7 +116,7 @@
       }
       .litter-kitten-summary {
         display: grid;
-        grid-template-columns: 36px minmax(80px, 120px) minmax(160px, 1fr) minmax(80px, 120px) 34px;
+        grid-template-columns: 36px minmax(80px, 120px) minmax(160px, 1fr) minmax(80px, 140px) minmax(80px, 120px) 34px;
         gap: 12px;
         align-items: center;
         padding: 12px 14px;
@@ -149,6 +149,7 @@
         margin-top: 2px;
         font-size: 14px;
         font-weight: 700;
+        overflow-wrap: anywhere;
       }
       .litter-origin-button {
         width: 30px;
@@ -215,7 +216,7 @@
           justify-self: stretch;
         }
         .litter-kitten-summary {
-          grid-template-columns: 36px repeat(3, minmax(0, 1fr)) 34px;
+          grid-template-columns: 36px repeat(4, minmax(0, 1fr)) 34px;
         }
       }
       @media (max-width: 700px) {
@@ -522,7 +523,8 @@
       function syncLitterExcessWarning() {
         const femaleId = femaleCatInput?.value || "";
         const historyDates = litterHistoryByFemaleId[femaleId] || [];
-        const hasExcess = hasExcessLitterForDate(historyDates, litterBirthDateInput?.value || "");
+        const hasKittens = Number(femaleCountInput.value || 0) + Number(maleCountInput.value || 0) > 0;
+        const hasExcess = hasKittens && hasExcessLitterForDate(historyDates, litterBirthDateInput?.value || "");
         litterExcessWarning?.classList.toggle("is-visible", hasExcess);
         litterBirthDateInput?.setCustomValidity(hasExcess ? "Excesso de Ninhada" : "");
         return hasExcess;
@@ -578,6 +580,10 @@
 
       function fieldValue(value) {
         return escapeHtml(value || "");
+      }
+
+      function emsCodeLabel(value) {
+        return String(value || "").split(/[-–—]/)[0].trim() || "Não informado";
       }
 
       function sexLabel(value) {
@@ -709,6 +715,10 @@
                 <span class="litter-kitten-summary-value">${fieldValue(summaryName)}</span>
               </span>
               <span>
+                <span class="litter-kitten-summary-label">Cor e EMS</span>
+                <span class="litter-kitten-summary-value" data-kit-ems-summary="${i}">${fieldValue(emsCodeLabel(kitten.emsEyes))}</span>
+              </span>
+              <span>
                 <span class="litter-kitten-summary-label">Sexo</span>
                 <span class="litter-kitten-summary-value">${fieldValue(sexLabel(kitten.sex))}</span>
               </span>
@@ -793,9 +803,19 @@
           const idx = select.dataset.kitBreed;
           const emsSelect = document.querySelector(`[data-kit-ems="${idx}"]`);
           const kitten = kittens[idx] || {};
+          const updateEmsSummary = () => {
+            document.querySelector(`[data-kit-ems-summary="${idx}"]`).textContent = emsCodeLabel(emsSelect.value);
+          };
           bindBreedToEms(select, emsSelect, kitten.emsEyes || "");
-          select.addEventListener("change", () => bindBreedToEms(select, emsSelect, ""));
-          emsSelect.addEventListener("change", () => setLastEmsCode(emsSelect.value));
+          updateEmsSummary();
+          select.addEventListener("change", () => {
+            bindBreedToEms(select, emsSelect, "");
+            updateEmsSummary();
+          });
+          emsSelect.addEventListener("change", () => {
+            setLastEmsCode(emsSelect.value);
+            updateEmsSummary();
+          });
         });
 
         document.querySelectorAll(".kitten-microchip").forEach((input) => {
@@ -856,8 +876,10 @@
         });
       }
 
-      femaleCountInput.addEventListener("input", renderKittenRows);
-      maleCountInput.addEventListener("input", renderKittenRows);
+      [femaleCountInput, maleCountInput].forEach((input) => input.addEventListener("input", () => {
+        renderKittenRows();
+        syncLitterExcessWarning();
+      }));
       deadAtBirthCountInput.addEventListener("input", updateDeadBlocks);
       deadAfterBirthCountInput.addEventListener("input", updateDeadBlocks);
       femaleCatInput?.addEventListener("change", syncLitterExcessWarning);

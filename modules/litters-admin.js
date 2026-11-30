@@ -3,6 +3,7 @@ const { canViewAllData, dataOwnerScope, isAdminRole } = require("../utils/access
 const { getCreationLimits, yearlyRange } = require("../utils/planLimits");
 const { selectedBreedsFromSettings } = require("../utils/userPreferences");
 const { ensureMicrochipWhenRequired } = require("../utils/microchipRules");
+const { mergeLitterSpacingHistory } = require("../utils/litterSpacingHistory");
 
 const DEATH_CAUSES_AT_BIRTH = [
   "Fenda Palatina",
@@ -283,7 +284,7 @@ module.exports = (prisma, requireAuth, requirePermission) => {
           litterBirthDate: { not: null },
           OR: filters,
         },
-        select: { litterBirthDate: true },
+        select: { litterBirthDate: true, _count: { select: { kittens: true } } },
       }),
       prisma.matingPlan.findUnique({
         where: { femaleCatId: motherCat.id },
@@ -291,10 +292,7 @@ module.exports = (prisma, requireAuth, requirePermission) => {
       }),
     ]);
 
-    return [
-      ...litters.map((row) => row.litterBirthDate),
-      ...parseJsonArray(matingPlan?.litterHistoryJson),
-    ].filter(Boolean);
+    return mergeLitterSpacingHistory(litters, parseJsonArray(matingPlan?.litterHistoryJson));
   }
 
   async function ensureValidLitterBirthSpacing(req, femaleCatId, litterBirthDate, currentLitterId = null) {
@@ -373,7 +371,7 @@ module.exports = (prisma, requireAuth, requirePermission) => {
                 ...(femaleNames.length ? [{ femaleName: { in: femaleNames } }] : []),
               ],
             },
-            select: { femaleMicrochip: true, femaleName: true, litterBirthDate: true },
+            select: { femaleMicrochip: true, femaleName: true, litterBirthDate: true, _count: { select: { kittens: true } } },
           })
         : [],
       females.length
@@ -386,15 +384,14 @@ module.exports = (prisma, requireAuth, requirePermission) => {
     const matingPlanByFemaleId = new Map(matingPlans.map((plan) => [plan.femaleCatId, plan]));
     const litterHistoryByFemaleId = Object.fromEntries(
       females.map((cat) => {
-        const dates = [
-          ...litterHistoryRows
+        const dates = mergeLitterSpacingHistory(
+          litterHistoryRows
             .filter((row) =>
               (cat.microchip && row.femaleMicrochip === cat.microchip) ||
               (cat.name && row.femaleName === cat.name)
-            )
-            .map((row) => row.litterBirthDate),
-          ...parseJsonArray(matingPlanByFemaleId.get(cat.id)?.litterHistoryJson),
-        ];
+            ),
+          parseJsonArray(matingPlanByFemaleId.get(cat.id)?.litterHistoryJson)
+        );
         const uniqueDates = Array.from(new Set(
           dates.map((value) => {
             const date = parseDate(value);
@@ -953,7 +950,7 @@ module.exports = (prisma, requireAuth, requirePermission) => {
         );
         const litterBirthDate = req.body.litterBirthDate ? new Date(req.body.litterBirthDate) : null;
         ensureKittensMicrochipRules(kittens, litterBirthDate);
-        await ensureValidLitterBirthSpacing(
+        if (kittens.length) await ensureValidLitterBirthSpacing(
           req,
           req.body.femaleCatId ? Number(req.body.femaleCatId) : null,
           litterBirthDate
@@ -1256,7 +1253,7 @@ module.exports = (prisma, requireAuth, requirePermission) => {
         );
         const litterBirthDate = req.body.litterBirthDate ? new Date(req.body.litterBirthDate) : null;
         ensureKittensMicrochipRules(kittens, litterBirthDate);
-        await ensureValidLitterBirthSpacing(
+        if (kittens.length) await ensureValidLitterBirthSpacing(
           req,
           req.body.femaleCatId ? Number(req.body.femaleCatId) : null,
           litterBirthDate,
