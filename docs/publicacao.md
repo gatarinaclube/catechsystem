@@ -20,6 +20,14 @@ As configurações do painel Render não são alteradas por estes arquivos. O co
 
 As sessões ficam no PostgreSQL por sete dias de inatividade, com renovação a cada acesso. Reiniciar ou publicar a aplicação preserva a sessão. O logout remove a sessão do banco. As telas autenticadas não são armazenadas no cache: após a publicação terminar, navegar para outra função carrega a versão nova.
 
+### Ícone do sistema no celular
+
+Acesse `/instalar` no domínio do PetGus ou use **Instalar no celular** no rodapé do menu. A página oferece o botão de instalação quando suportado e as instruções para Android e iPhone/iPad.
+
+O ícone abre `/app`: com login válido, vai diretamente ao dashboard; sem login, abre a tela de entrada. O acesso iniciado por esse atalho dura até 30 dias corridos, contados da autenticação, sem prorrogação a cada uso. A sessão continua no banco durante publicações. Ao vencer, será necessário entrar novamente. O botão Sair encerra o acesso imediatamente. Sessões comuns, que não passaram por `/app`, continuam com o prazo de sete dias de inatividade.
+
+A instalação deve ser confirmada no celular. O sistema não armazena senhas no ícone e não guarda páginas privadas para uso offline. É necessário acesso à internet. O aplicativo de despesas continua com seu manifesto próprio.
+
 Se `SESSION_SECRET` estiver configurado no servidor, mantenha seu valor nas próximas publicações. Se não estiver, a aplicação cria uma chave aleatória e persistente na tabela de configurações, sem exigir configuração manual.
 
 A primeira publicação dessa mudança pode exigir login novamente, pois as sessões antigas estavam apenas na memória do processo. A proteção passa a valer para os logins feitos com a versão nova. Alterar a chave de sessão, limpar cookies ou completar sete dias sem acesso também exige novo login.

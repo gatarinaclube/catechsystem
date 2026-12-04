@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Instalar PetGus no celular</title>
+    <%- include('partials/mobile-app-head') %>
+    <link rel="stylesheet" href="/css/theme.css" />
+    <link rel="stylesheet" href="/css/layout.css" />
+  </head>
+  <body class="auth-body">
+    <main class="auth-card" style="max-width:580px;margin:24px auto;line-height:1.6;">
+      <img src="/logos/petgus-app-192.png" alt="PetGus" width="96" height="96" style="display:block;margin:0 auto 20px;" />
+      <h1 class="auth-title">PetGus no seu celular</h1>
+      <p>Adicione o ícone à tela inicial para abrir diretamente o painel do seu gatil.</p>
+      <p id="app-install-status" role="status">Use o botão de instalação, quando disponível, ou siga as instruções abaixo.</p>
+      <button type="button" class="btn btn-primary" id="app-install-button" hidden>Instalar PetGus</button>
+      <p><strong>Android:</strong> abra este link no Chrome, toque no menu ⋮ e escolha “Instalar aplicativo” ou “Adicionar à tela inicial”.</p>
+      <p><strong>iPhone ou iPad:</strong> abra este link no Safari, toque em Compartilhar e depois em “Adicionar à Tela de Início”.</p>
+      <p>Depois de instalar, abra pelo ícone e entre com seu e-mail e senha. Seu acesso será mantido por até <strong>30 dias</strong>. Após esse prazo, será necessário entrar novamente.</p>
+      <p>O acesso continua privado e requer internet. Se você tocar em “Sair” ou limpar os dados do navegador, será necessário fazer login antes desse prazo.</p>
+      <div class="actions"><a href="/app" class="btn btn-primary">Abrir PetGus</a><a href="/dashboard" class="btn">Voltar ao sistema</a></div>
+    </main>
+    <script src="/js/install-app.js"></script>
+  </body>
+</html>

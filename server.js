@@ -1,7 +1,7 @@
 require("dotenv").config();
 
 const express = require("express");
-const { createPersistentSessionMiddleware } = require("./utils/prismaSessionStore");
+const { createPersistentSessionMiddleware, configureMobileSession } = require("./utils/prismaSessionStore");
 const path = require("path");
 const crypto = require("crypto");
 const { PrismaClient, Prisma } = require("@prisma/client");
@@ -975,6 +975,7 @@ async function handleSystemLogin(req, res, loginKind) {
     }
 
     const associationStatus = associationPaymentStatus(user);
+    if (req.session.mobileApp) configureMobileSession(req.session, Date.now(), true);
     if (associationStatus) {
       clearAdminViewAs(req);
       req.session.userId = user.id;
@@ -1137,6 +1138,7 @@ app.use(async (req, res, next) => {
 });
 
 // ---------- ROTAS BÁSICAS ----------
+app.use(require("./modules/mobile-app")());
 app.get("/", (req, res) => {
   const host = req.hostname;
   if (gatofiliaHostMatches(host)) {

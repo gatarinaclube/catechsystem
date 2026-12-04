@@ -2,6 +2,15 @@ const session = require("express-session");
 const crypto = require("crypto");
 
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const MOBILE_SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+function configureMobileSession(data, now = Date.now(), resetLogin = false) {
+  data.mobileApp = true;
+  if (resetLogin || (data.userId && !data.mobileAuthenticatedAt)) data.mobileAuthenticatedAt = now;
+  data.cookie.maxAge = data.mobileAuthenticatedAt
+    ? Math.max(0, Number(data.mobileAuthenticatedAt) + MOBILE_SESSION_TTL_MS - now)
+    : MOBILE_SESSION_TTL_MS;
+}
 
 class PrismaSessionStore extends session.Store {
   constructor(prisma, { cleanupIntervalMs = 60 * 60 * 1000 } = {}) {
@@ -17,7 +26,10 @@ class PrismaSessionStore extends session.Store {
   }
 
   expiresAt(data) {
-    return data.cookie?.expires ? new Date(data.cookie.expires) : new Date(Date.now() + SESSION_TTL_MS);
+    const cookieExpiry = data.cookie?.expires ? new Date(data.cookie.expires) : new Date(Date.now() + SESSION_TTL_MS);
+    return data.mobileApp && data.mobileAuthenticatedAt
+      ? new Date(Math.min(cookieExpiry.getTime(), Number(data.mobileAuthenticatedAt) + MOBILE_SESSION_TTL_MS))
+      : cookieExpiry;
   }
 
   get(sid, callback) {
@@ -70,7 +82,11 @@ function createPersistentSessionMiddleware(prisma) {
         cookie: { httpOnly: true, sameSite: "lax", secure: "auto", maxAge: SESSION_TTL_MS },
       }));
       const middleware = await pending;
-      middleware(req, res, next);
+      middleware(req, res, (err) => {
+        if (err) return next(err);
+        if (req.session?.mobileApp) configureMobileSession(req.session);
+        next();
+      });
     } catch (err) {
       pending = null;
       next(err);
@@ -78,4 +94,4 @@ function createPersistentSessionMiddleware(prisma) {
   };
 }
 
-module.exports = { PrismaSessionStore, loadSessionSecret, createPersistentSessionMiddleware, SESSION_TTL_MS };
+module.exports = { PrismaSessionStore, loadSessionSecret, createPersistentSessionMiddleware, SESSION_TTL_MS, MOBILE_SESSION_TTL_MS, configureMobileSession };
