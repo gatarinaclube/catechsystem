@@ -119,7 +119,7 @@
                 <label class="field-label" for="catIds">Animais</label>
                 <select id="catIds" name="catIds" multiple size="9" required>
                   <% cats.forEach(function(cat) { %>
-                    <option value="<%= cat.id %>"><%= cat.categoryLabel %> - <%= cat.name %><%= cat.microchip ? ' - ' + cat.microchip : '' %></option>
+                    <option value="<%= cat.id %>"><%= cat.selectName || catOptionName(cat) %></option>
                   <% }) %>
                 </select>
               </div>

@@ -108,6 +108,7 @@ const {
 } = require("./utils/format");
 const { normalizeModulePreferences } = require("./utils/modulePreferences");
 const { getAppVersion } = require("./utils/appVersion");
+const { catOptionName } = require("./utils/catOptionName");
 const { buildProfilePlanCards, buildPlanComparisonRows } = require("./utils/planComparison");
 const {generateTitleHomologationPDF,} = require("./modules/pdf/titleHomologationPdf");
 const {generatePedigreeHomologationPDF,} = require("./modules/pdf/pedigreeHomologationPdf");
@@ -1018,6 +1019,7 @@ app.use(async (req, res, next) => {
 
     req.user = null;
     res.locals.user = null;
+    res.locals.catOptionName = (cat, cattery) => catOptionName(cat, cattery || req.user?.settings?.catteryName || req.user?.fifeCatteryName);
     res.locals.access = buildAccessContext(sessionRole);
     req.adminViewAs = null;
     res.locals.adminViewAs = null;
@@ -1031,6 +1033,7 @@ app.use(async (req, res, next) => {
     const currentUser = await prisma.user.findUnique({
       where: { id: req.session.userId },
       include: {
+        settings: { select: { catteryName: true } },
         academyEnrollments: { include: { plan: true }, take: 1 },
         academySubscriptions: { include: { plan: true }, orderBy: { updatedAt: "desc" }, take: 1 },
       },

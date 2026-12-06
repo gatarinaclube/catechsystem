@@ -1,4 +1,5 @@
 const express = require("express");
+const { catOptionName } = require("../utils/catOptionName");
 const fs = require("fs");
 const path = require("path");
 const multer = require("multer");
@@ -521,7 +522,7 @@ module.exports = (prisma, requireAuth, requirePermission) => {
             const ownerSettings = settingsByUserId.get(cat.ownerId) || null;
             return examKittensTabEnabledFromSettings(ownerSettings, { defaultEnabled: true });
           })
-          .map((cat) => ({ id: cat.id, label: buildDisplayName(cat) }))
+          .map((cat) => ({ id: cat.id, label: catOptionName(cat, settingsByUserId.get(cat.ownerId)?.catteryName) }))
           .sort((a, b) => a.label.localeCompare(b.label, "pt-BR")),
         sourceOptions: SourceOptions,
         activeExams: currentUserActiveExams,

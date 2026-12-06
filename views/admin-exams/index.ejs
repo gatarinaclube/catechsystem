@@ -258,12 +258,12 @@
           <div class="grid-2" style="align-items:end;">
             <div class="field">
               <label class="field-label" for="printCatSearch">Gato</label>
-              <input id="printCatSearch" list="printCatOptions" type="search" placeholder="Digite parte do nome do gato..." autocomplete="off" />
-              <datalist id="printCatOptions">
+              <select id="printCatSearch">
+                <option value="">Selecione o gato...</option>
                 <% (printCats || []).forEach(function(cat) { %>
-                  <option value="<%= cat.label %>" data-id="<%= cat.id %>"></option>
+                  <option value="<%= cat.id %>"><%= cat.label %></option>
                 <% }) %>
-              </datalist>
+              </select>
             </div>
             <div class="exam-print-actions">
               <% if (activeExams && activeExams.genetic && activeExams.genetic.length) { %>
@@ -464,15 +464,8 @@
     <script>
       (function () {
         const printCatSearch = document.getElementById("printCatSearch");
-        const printCatOptions = Array.from(document.querySelectorAll("#printCatOptions option"));
         function selectedPrintCatId() {
-          const value = String(printCatSearch?.value || "").trim();
-          const exact = printCatOptions.find((option) => option.value === value);
-          if (exact) return exact.dataset.id || "";
-          const partialMatches = printCatOptions.filter((option) => (
-            normalizeSearch(option.value).includes(normalizeSearch(value))
-          ));
-          return partialMatches.length === 1 ? partialMatches[0].dataset.id || "" : "";
+          return String(printCatSearch?.value || "").trim();
         }
         document.querySelectorAll("[data-print-type]").forEach((button) => {
           button.addEventListener("click", (event) => {

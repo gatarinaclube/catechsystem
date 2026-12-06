@@ -1,4 +1,5 @@
 const express = require("express");
+const { catOptionName } = require("../utils/catOptionName");
 const { dataOwnerScope } = require("../utils/access");
 const {
   ageInMonths,
@@ -265,6 +266,7 @@ module.exports = (prisma, requireAuth, requirePermission) => {
         return {
           id: cat.id,
           name: treatmentCatDisplayName(cat, category),
+          selectName: catOptionName(cat),
           category,
           categoryLabel: categoryLabel(category),
           microchip: cat.microchip || "",

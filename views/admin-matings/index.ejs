@@ -820,7 +820,7 @@
                           <select name="maleCatId" aria-label="Macho">
                             <option value="">Selecione...</option>
                             <% row.maleOptions.forEach(function(male) { %>
-                              <option value="<%= male.id %>" <%= String(row.plan?.maleCatId || '') === String(male.id) ? "selected" : "" %>><%= male.name %></option>
+                              <option value="<%= male.id %>" <%= String(row.plan?.maleCatId || '') === String(male.id) ? "selected" : "" %>><%= catOptionName(male) %></option>
                             <% }) %>
                           </select>
                         </div>

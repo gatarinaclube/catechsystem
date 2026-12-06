@@ -4,6 +4,7 @@ const { getCreationLimits, yearlyRange } = require("../utils/planLimits");
 const { selectedBreedsFromSettings } = require("../utils/userPreferences");
 const { ensureMicrochipWhenRequired } = require("../utils/microchipRules");
 const { mergeLitterSpacingHistory } = require("../utils/litterSpacingHistory");
+const { catOptionName } = require("../utils/catOptionName");
 
 const DEATH_CAUSES_AT_BIRTH = [
   "Fenda Palatina",
@@ -108,19 +109,7 @@ function canAppearAsLitterParent(cat) {
 }
 
 function getFullCatName(cat, catteryName = "") {
-  const cleanCatteryName = String(catteryName || "").trim();
-  const baseName = String(cat.name || "").trim();
-  const displayBaseName =
-    cleanCatteryName &&
-    isCatFromLitter(cat) &&
-    !baseName.toLowerCase().startsWith(`${cleanCatteryName.toLowerCase()} `)
-      ? `${cleanCatteryName} ${baseName}`
-      : baseName;
-
-  return [
-    cat.country ? `${cat.country}*` : null,
-    displayBaseName,
-  ].filter(Boolean).join(" ");
+  return catOptionName(cat, catteryName);
 }
 
 function buildLitterLabel(litter) {

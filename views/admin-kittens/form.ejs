@@ -101,6 +101,31 @@
         color: var(--text-muted);
         font-size: 12px;
       }
+      .kitten-information-heading {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .kitten-origin-button {
+        width: 30px;
+        height: 30px;
+        border-radius: 999px;
+        border: 1px solid var(--border-soft);
+        background: #fff7ed;
+        color: #b45309;
+        font-weight: 900;
+        cursor: pointer;
+      }
+      .kitten-origin-dialog {
+        width: min(520px, calc(100vw - 32px));
+        max-height: 80vh;
+        overflow: auto;
+        padding: 24px;
+        border: 1px solid var(--border-soft);
+        border-radius: 16px;
+      }
+      .kitten-origin-dialog::backdrop { background: rgba(15, 23, 42, 0.45); }
+      .kitten-origin-dialog .content-title { overflow-wrap: anywhere; }
       @media (max-width: 1000px) {
         .kitten-property-grid,
         .registered-owner-row,
@@ -114,6 +139,8 @@
     <div class="shell">
       <%- include('../partials/sidebar', { user, currentPath }) %>
       <main class="main">
+        <% const transferOrigin = kitten?.litterKitten;
+           const hasTransferOrigin = Boolean(transferOrigin?.transferOriginParents || transferOrigin?.transferOriginBirthDate); %>
         <div class="main-header">
           <div>
             <h2 class="welcome-title"><%= formTitle %></h2>
@@ -149,7 +176,12 @@
 
         <form method="post" action="<%= formAction %>" enctype="multipart/form-data">
           <div class="content-card" style="margin-bottom:18px;">
-            <div class="content-title">Informações dos Filhotes</div>
+            <div class="kitten-information-heading">
+              <div class="content-title">Informações dos Filhotes</div>
+              <% if (hasTransferOrigin) { %>
+                <button type="button" class="kitten-origin-button" id="kittenOriginButton" title="Ver ninhada de origem" aria-label="Ver ninhada de origem" aria-haspopup="dialog" aria-controls="kittenOriginDialog">i</button>
+              <% } %>
+            </div>
 
             <div class="grid-3" style="margin-top:12px;">
               <div class="field">
@@ -187,7 +219,7 @@
                 <select id="motherId" name="motherId">
                   <option value="">Selecione...</option>
                   <% females.forEach(function(cat) { %>
-                    <option value="<%= cat.id %>" <%= String(kitten?.motherId || '') === String(cat.id) ? "selected" : "" %>><%= cat.name %></option>
+                    <option value="<%= cat.id %>" <%= String(kitten?.motherId || '') === String(cat.id) ? "selected" : "" %>><%= catOptionName(cat) %></option>
                   <% }) %>
                 </select>
               </div>
@@ -196,7 +228,7 @@
                 <select id="fatherId" name="fatherId">
                   <option value="">Selecione...</option>
                   <% males.forEach(function(cat) { %>
-                    <option value="<%= cat.id %>" <%= String(kitten?.fatherId || '') === String(cat.id) ? "selected" : "" %>><%= cat.name %></option>
+                    <option value="<%= cat.id %>" <%= String(kitten?.fatherId || '') === String(cat.id) ? "selected" : "" %>><%= catOptionName(cat) %></option>
                   <% }) %>
                 </select>
               </div>
@@ -353,6 +385,22 @@
             </div>
           </div>
         </form>
+        <% if (hasTransferOrigin) { %>
+          <dialog id="kittenOriginDialog" class="kitten-origin-dialog" aria-labelledby="kittenOriginTitle">
+            <h3 id="kittenOriginTitle" class="content-title">Origem do filhote</h3>
+            <div style="margin-top:14px;">
+              <div class="field-label">Mãe X Pai</div>
+              <div class="content-title" style="font-size:16px;"><%= transferOrigin.transferOriginParents || '-' %></div>
+            </div>
+            <div style="margin-top:14px;">
+              <div class="field-label">Data de Nascimento</div>
+              <div class="content-title" style="font-size:16px;"><%= transferOrigin.transferOriginBirthDate ? new Date(transferOrigin.transferOriginBirthDate).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : '-' %></div>
+            </div>
+            <form method="dialog" style="text-align:right;margin-top:18px;">
+              <button type="submit" class="btn">Fechar</button>
+            </form>
+          </dialog>
+        <% } %>
       </main>
     </div>
 
@@ -496,6 +544,9 @@
       }
 
       renderOwnerClientInfo();
+      document.getElementById("kittenOriginButton")?.addEventListener("click", () => {
+        document.getElementById("kittenOriginDialog").showModal();
+      });
       formatMicrochip();
       bindBreedToEms();
       toggleDeathCause();

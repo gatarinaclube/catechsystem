@@ -91,7 +91,7 @@
               <% if (group.kittens && group.kittens.length) { %>
                 <optgroup label="<%= group.label %>">
                   <% group.kittens.forEach(function(kitten) { %>
-                    <option value="cat:<%= kitten.id %>" data-label="<%= kitten.label %>" <%= revenue.revenueItem === 'cat:' + kitten.id ? 'selected' : '' %>><%= kitten.label %></option>
+                    <option value="cat:<%= kitten.id %>" data-label="<%= catOptionName(kitten) %>" <%= revenue.revenueItem === 'cat:' + kitten.id ? 'selected' : '' %>><%= catOptionName(kitten) %></option>
                   <% }) %>
                 </optgroup>
               <% } %>

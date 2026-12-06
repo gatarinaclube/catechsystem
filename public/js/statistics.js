@@ -25,6 +25,7 @@
     const entries = series[key];
     const money = ["finance", "monthly-finance", "per-kitten"].includes(key);
     const percent = key === "mortality";
+    const formatValue = (value) => money ? currency.format(value / 100) : integer.format(value) + (percent ? "%" : "");
     const values = data.rows.flatMap((row) => entries.map(([field]) => row[field])).filter((value) => value !== null);
     if (!values.length) {
       const empty = document.createElement("p");
@@ -32,15 +33,17 @@
       container.appendChild(empty);
       return;
     }
-    const width = Math.max(480, data.rows.length * Math.max(70, entries.length * 22) + 90);
-    const height = 270, left = 72, top = 20, bottom = 225;
+    // Reserve space for each full value, including currency, so adjacent labels fit.
+    const slotWidth = Math.max(44, ...values.map((value) => formatValue(value).length * 8 + 16));
+    const height = 270, left = 80, top = 28, bottom = 225;
+    const width = Math.max(480, data.rows.length * (entries.length * slotWidth + 24) + left + 20);
     const plotWidth = width - left - 15;
     const max = Math.max(1, ...values);
     const scaleMax = percent ? 100 : max * 1.12;
     const svg = element("svg", { viewBox: `0 0 ${width} ${height}`, role: "img", "aria-label": container.getAttribute("aria-label") });
     svg.style.minWidth = `${width}px`;
     svg.appendChild(element("title", {}, container.getAttribute("aria-label")));
-    svg.appendChild(element("desc", {}, "Valores detalhados disponíveis na tabela Valores usados nos gráficos. Passe o mouse ou use Tab nas barras para consultar os valores."));
+    svg.appendChild(element("desc", {}, "Os valores estão visíveis acima de cada barra. Valores detalhados também estão disponíveis na tabela Valores usados nos gráficos."));
     for (let tick = 0; tick <= 4; tick++) {
       const value = scaleMax * tick / 4;
       const y = bottom - (bottom - top) * tick / 4;
@@ -48,19 +51,24 @@
       svg.appendChild(element("text", { x: left - 8, y: y + 4, "text-anchor": "end" }, (money ? "R$ " : "") + compact.format(money ? value / 100 : value) + (percent ? "%" : "")));
     }
     const groupWidth = plotWidth / Math.max(data.rows.length, 1);
-    const barWidth = Math.min(28, groupWidth * 0.75 / entries.length);
+    const barWidth = Math.min(36, slotWidth * 0.6);
     data.rows.forEach((row, rowIndex) => {
       const center = left + groupWidth * (rowIndex + 0.5);
       svg.appendChild(element("text", { x: center, y: bottom + 20, "text-anchor": "middle" }, String(row.year)));
       entries.forEach(([field, label, color], index) => {
         const value = row[field];
-        const x = center + (index - entries.length / 2) * barWidth;
+        const barCenter = center + (index - (entries.length - 1) / 2) * slotWidth;
+        const x = barCenter - barWidth / 2;
         if (value === null) return;
         const barHeight = value / scaleMax * (bottom - top);
-        const tooltip = `${row.year} · ${label}: ${money ? currency.format(value / 100) : integer.format(value) + (percent ? "%" : "")}${row.source === "history" ? " · Histórico manual" : ""}`;
+        const tooltip = `${row.year} · ${label}: ${formatValue(value)}${row.source === "history" ? " · Histórico manual" : ""}`;
         const bar = element("rect", { x: x + 2, y: bottom - Math.max(barHeight, 2), width: Math.max(1, barWidth - 4), height: Math.max(barHeight, 2), fill: color, rx: 2, tabindex: "0", "aria-label": tooltip });
         bar.appendChild(element("title", {}, tooltip));
         svg.appendChild(bar);
+        svg.appendChild(element("text", {
+          x: barCenter, y: bottom - Math.max(barHeight, 2) - 8,
+          "text-anchor": "middle", class: "statistics-value-label",
+        }, formatValue(value)));
       });
     });
     container.appendChild(svg);

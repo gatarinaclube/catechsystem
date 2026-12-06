@@ -1,4 +1,5 @@
 const express = require("express");
+const { catOptionName } = require("../utils/catOptionName");
 const multer = require("multer");
 const path = require("path");
 const fs = require("fs");
@@ -153,11 +154,8 @@ function buildBreederDisplayName(cat) {
   return displayName;
 }
 
-function buildCatSelectName(cat) {
-  return [
-    cat.country ? `${cat.country}*` : null,
-    cat.name,
-  ].filter(Boolean).join(" ");
+function buildCatSelectName(cat, catteryName) {
+  return catOptionName(cat, catteryName);
 }
 
 function classifyBreeder(cat) {
