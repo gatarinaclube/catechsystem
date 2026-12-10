@@ -32,6 +32,38 @@ async function fixture(t) {
   return { file, publicPath: `/uploads/kitten-pedigrees/${name}` };
 }
 
+test("entrada pública apresenta formulário que consulta com Enter sem exigir JavaScript ou login", async () => {
+  const res = response();
+  await handler(publicRouter({}), "/pedigree")({ query: {} }, res);
+  assert.equal(res.code, 200);
+  const html = await ejs.renderFile("views/pedigree-public.ejs", res.data);
+  assert.match(html, /<form method="get" action="\/pedigree">/);
+  assert.match(html, /name="microchip"/);
+  assert.match(html, /type="submit"/);
+  assert.ok(!html.includes("Filhote não encontrado"));
+});
+
+test("consulta remove pontos e espaços e direciona para a página do mesmo microchip", () => {
+  const get = handler(publicRouter({}), "/pedigree");
+  for (const value of ["901001000492643", "901.001.000.492.643", " 901.001.000.492.643 ", "901 001 000 492 643"]) {
+    let location;
+    get({ query: { microchip: value } }, { redirect(url) { location = url; } });
+    assert.equal(location, "/pedigree/901001000492643");
+  }
+});
+
+test("consulta rejeita valor vazio, letras, parâmetros múltiplos e números longos sem truncar o microchip", async () => {
+  const get = handler(publicRouter({}), "/pedigree");
+  for (const value of ["", "...", "abc901001000492643", "9010010004926430", ["123", "456"], { id: "123" }, "<script>"]) {
+    const res = response();
+    get({ query: { microchip: value } }, res);
+    assert.equal(res.code, 400);
+    const html = await ejs.renderFile("views/pedigree-public.ejs", res.data);
+    assert.match(html, /Informe um microchip válido/);
+    assert.ok(!html.includes('value="<script>"'));
+  }
+});
+
 test("link usa somente dígitos e documentos ficam limitados às pastas de pedigree", async () => {
   assert.equal(pedigreePath("123.456.789.012.345"), "/pedigree/123456789012345");
   assert.equal(pedigreePath(null), null);

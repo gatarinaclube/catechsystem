@@ -11,6 +11,20 @@ module.exports = (prisma) => {
     next();
   });
 
+  router.get("/pedigree", (req, res) => {
+    const submitted = Object.prototype.hasOwnProperty.call(req.query, "microchip");
+    const value = typeof req.query.microchip === "string" ? req.query.microchip.trim() : "";
+    const digits = value.replace(/[.\s]/g, "");
+    if (submitted && /^[\d.\s]+$/.test(value) && /^\d{1,15}$/.test(digits)) {
+      return res.redirect(`/pedigree/${digits}`);
+    }
+    return res.status(submitted ? 400 : 200).render("pedigree-public", {
+      kitten: null, ready: false, parents: [], searchMode: true,
+      microchipValue: value.slice(0, 40),
+      searchError: submitted ? "Informe um microchip válido, com até 15 números. Você pode usar pontos ou somente números." : null,
+    });
+  });
+
   async function findKitten(req) {
     if (!/^\d{1,15}$/.test(req.params.microchip)) return null;
     return prisma.cat.findFirst({
