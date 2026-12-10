@@ -7,7 +7,7 @@ const { PDFDocument } = require("pdf-lib");
 const ejs = require("ejs");
 const sharp = require("sharp");
 const publicRouter = require("../modules/pedigree-public");
-const { PEDIGREE_DIR, pedigreePath, resolvePedigreeFile, validatePedigree, renderPedigreePage } = require("../utils/kittenPedigree");
+const { PEDIGREE_DIR, pedigreePath, resolvePedigreeFile, validatePedigree, pedigreePageCount, renderPedigreePage } = require("../utils/kittenPedigree");
 
 function handler(router, route) {
   return router.stack.find(layer => layer.route?.path === route).route.stack.at(-1).handle;
@@ -108,6 +108,42 @@ test("visualização converte páginas em PNG e rejeita páginas inexistentes", 
   await handler(router, "/pedigree/:microchip/:side/pagina/:page")({ params: { microchip: "123", side: "pai", page: "2" } }, res);
   assert.equal(res.contentType, "png");
   assert.equal((await sharp(res.body).metadata()).format, "png");
+});
+
+test("pedigrees antigos em JPG, JPEG, PNG ou WebP aparecem como uma página sem expor o original", async (t) => {
+  await fs.mkdir(PEDIGREE_DIR, { recursive: true });
+  for (const extension of ["jpg", "jpeg", "png", "webp"]) {
+    const name = `test-image-${process.pid}-${extension}.${extension}`;
+    const file = path.join(PEDIGREE_DIR, name);
+    const publicPath = `/uploads/kitten-pedigrees/${name}`;
+    await sharp({ create: { width: 600, height: 400, channels: 3, background: "white" } }).toFormat(extension === "jpg" ? "jpeg" : extension).toFile(file);
+    t.after(() => fs.unlink(file));
+    assert.equal(resolvePedigreeFile(publicPath), file);
+    assert.equal(await pedigreePageCount(file), 1);
+    const png = await renderPedigreePage(file, 1);
+    assert.equal((await sharp(png).metadata()).format, "png");
+    await assert.rejects(renderPedigreePage(file, 2), error => error.status === 404);
+    const router = publicRouter({ cat: { findFirst: async () => ({ name: "Brad", microchip: "901001000492643", father: { name: "KungsgardenCats Piece of Pie", pedigreeFile: publicPath } }) } });
+    const res = response();
+    await handler(router, "/pedigree/:microchip")({ params: { microchip: "901001000492643" } }, res);
+    assert.equal(res.data.parents[0].pages, 1);
+    const html = await ejs.renderFile("views/pedigree-public.ejs", res.data);
+    assert.match(html, /Visualizar pedigree/);
+    assert.ok(!html.includes(publicPath));
+  }
+});
+
+test("download de pedigree antigo do filhote mantém a extensão do arquivo", async (t) => {
+  await fs.mkdir(PEDIGREE_DIR, { recursive: true });
+  const name = `test-download-${process.pid}.jpg`;
+  const file = path.join(PEDIGREE_DIR, name);
+  await sharp({ create: { width: 10, height: 10, channels: 3, background: "white" } }).jpeg().toFile(file);
+  t.after(() => fs.unlink(file));
+  const router = publicRouter({ cat: { findFirst: async () => ({ microchip: "123", pedigreeFile: `/uploads/kitten-pedigrees/${name}` }) } });
+  const res = response();
+  await handler(router, "/pedigree/:microchip/download")({ params: { microchip: "123" } }, res);
+  assert.equal(res.filename, "pedigree-123.jpg");
+  assert.equal(res.file, file);
 });
 
 function uploadRequest(buffer, fields = {}) {

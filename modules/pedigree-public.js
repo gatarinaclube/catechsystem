@@ -1,6 +1,6 @@
 const express = require("express");
-const fs = require("node:fs/promises");
-const { pedigreePath, resolvePedigreeFile, validatePedigree, renderPedigreePage } = require("../utils/kittenPedigree");
+const path = require("node:path");
+const { pedigreePath, resolvePedigreeFile, pedigreePageCount, renderPedigreePage } = require("../utils/kittenPedigree");
 
 const parentSelect = { name: true, pedigreeFile: true };
 
@@ -46,7 +46,7 @@ module.exports = (prisma) => {
         const file = resolvePedigreeFile(parent?.pedigreeFile);
         let pages = 0;
         if (file) {
-          try { pages = await validatePedigree(await fs.readFile(file)); } catch { /* Document unavailable. */ }
+          try { pages = await pedigreePageCount(file); } catch { /* Document unavailable. */ }
         }
         parents.push({ side, name: parent?.name || "", pages });
       }
@@ -59,7 +59,7 @@ module.exports = (prisma) => {
     const kitten = await findKitten(req);
     const file = resolvePedigreeFile(kitten?.pedigreeFile);
     if (!file) return res.status(404).send("O pedigree deste filhote ainda não está disponível.");
-    return res.download(file, `pedigree-${kitten.microchip}.pdf`);
+    return res.download(file, `pedigree-${kitten.microchip}${path.extname(file).toLowerCase()}`);
   });
 
   router.get("/pedigree/:microchip/:side/pagina/:page", async (req, res) => {

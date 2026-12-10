@@ -1,6 +1,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { PDFDocument } = require("pdf-lib");
+const sharp = require("sharp");
 
 const UPLOADS_ROOT = process.env.UPLOADS_DIR || path.join(__dirname, "..", "public", "uploads");
 const PEDIGREE_DIR = path.join(UPLOADS_ROOT, "kitten-pedigrees");
@@ -12,7 +13,7 @@ function pedigreePath(microchip) {
 
 // Never accept URLs, arbitrary uploads, or paths outside the document folders.
 function resolvePedigreeFile(value) {
-  if (typeof value !== "string" || !/^\/uploads\/(cats|kitten-pedigrees)\/[^/\\]+\.pdf$/i.test(value)) return null;
+  if (typeof value !== "string" || !/^\/uploads\/(cats|kitten-pedigrees)\/[^/\\]+\.(pdf|jpe?g|png|webp)$/i.test(value)) return null;
   const file = path.join(UPLOADS_ROOT, value.slice("/uploads/".length));
   try {
     return fs.statSync(file).isFile() ? file : null;
@@ -32,6 +33,21 @@ async function validatePedigree(buffer) {
   }
 }
 
+async function pedigreePageCount(file) {
+  if (path.extname(file).toLowerCase() === ".pdf") {
+    return validatePedigree(await fs.promises.readFile(file));
+  }
+  const metadata = await sharp(file).metadata();
+  if (!["jpeg", "png", "webp"].includes(metadata.format)) throw new Error("Imagem de pedigree inválida.");
+  return 1;
+}
+
+function pageNotFound() {
+  const error = new Error("Página não encontrada.");
+  error.status = 404;
+  return error;
+}
+
 let activePreviews = 0;
 async function renderPedigreePage(file, pageNumber) {
   if (activePreviews >= 2) {
@@ -42,6 +58,11 @@ async function renderPedigreePage(file, pageNumber) {
   activePreviews += 1;
   let task;
   try {
+    if (path.extname(file).toLowerCase() !== ".pdf") {
+      if (pageNumber !== 1) throw pageNotFound();
+      await pedigreePageCount(file);
+      return await sharp(file).rotate().resize({ width: 1600, height: 2200, fit: "inside", withoutEnlargement: true }).png().toBuffer();
+    }
     const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
     const assets = path.dirname(require.resolve("pdfjs-dist/package.json"));
     task = getDocument({
@@ -54,9 +75,7 @@ async function renderPedigreePage(file, pageNumber) {
     });
     const pdf = await task.promise;
     if (!Number.isInteger(pageNumber) || pageNumber < 1 || pageNumber > pdf.numPages) {
-      const error = new Error("Página não encontrada.");
-      error.status = 404;
-      throw error;
+      throw pageNotFound();
     }
     const page = await pdf.getPage(pageNumber);
     const original = page.getViewport({ scale: 1 });
@@ -73,4 +92,4 @@ async function renderPedigreePage(file, pageNumber) {
   }
 }
 
-module.exports = { PEDIGREE_DIR, pedigreePath, resolvePedigreeFile, validatePedigree, renderPedigreePage };
+module.exports = { PEDIGREE_DIR, pedigreePath, resolvePedigreeFile, validatePedigree, pedigreePageCount, renderPedigreePage };
