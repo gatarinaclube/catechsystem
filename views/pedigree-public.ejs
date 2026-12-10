@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Pedigree<%= kitten ? ' — ' + kitten.name : '' %> | PetGus</title>
+    <link rel="stylesheet" href="/css/theme.css" />
+    <style>
+      body { margin:0; padding:24px 16px; background:#f5f7fa; color:#203047; font:16px/1.6 system-ui,sans-serif; }
+      main { max-width:960px; margin:auto; }
+      .card { background:white; border:1px solid #dfe5ed; border-radius:16px; padding:24px; margin:20px 0; }
+      h1 { font-size:clamp(24px,5vw,34px); margin:0 0 8px; overflow-wrap:anywhere; }
+      h2 { font-size:21px; margin:0 0 12px; }
+      .brand { color:#1264ad; font-weight:700; text-decoration:none; }
+      .download { display:inline-block; border-radius:10px; padding:12px 20px; color:white; background:#1264ad; text-decoration:none; font-weight:600; }
+      .muted { color:#536477; }
+      summary,button { cursor:pointer; }
+      button { padding:9px 14px; border:1px solid #ccd5e0; border-radius:8px; background:#f4f7fa; color:#203047; }
+      button:disabled { opacity:.5; cursor:default; }
+      .controls { display:flex; align-items:center; justify-content:center; gap:12px; flex-wrap:wrap; margin:12px 0; }
+      .preview { overflow:auto; background:#edf0f4; padding:8px; }
+      .preview img { display:block; width:100%; height:auto; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+      .error { color:#ac2424; }
+      @media print { .parent-pedigree { display:none !important; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <a href="/" class="brand">PetGus</a>
+      <section class="card">
+        <% if (!kitten) { %>
+          <h1>Filhote não encontrado</h1>
+          <p>Confira se o número do microchip no link está correto, usando somente números, sem pontos.</p>
+        <% } else { %>
+          <h1>Pedigree de <%= kitten.name %></h1>
+          <p class="muted">Microchip: <%= kitten.microchip %></p>
+          <% if (ready) { %>
+            <p>O pedigree deste filhote já está disponível.</p>
+            <a class="download" href="<%= kitten.path %>/download">Baixar pedigree do filhote</a>
+          <% } else { %>
+            <h2>Aguardando liberação do pedigree</h2>
+            <p>O pedigree deste filhote ainda não foi liberado pela Federação Felina Brasileira (FFB). Assim que liberado e enviado pelo criador, será disponibilizado nesta página.</p>
+            <p class="muted">Enquanto isso, consulte abaixo os pedigrees disponíveis do pai e da mãe, apenas para visualização.</p>
+          <% } %>
+        <% } %>
+      </section>
+      <% parents.forEach(parent => { %>
+        <section class="card parent-pedigree">
+          <h2>Pedigree <%= parent.side === 'pai' ? 'do pai' : 'da mãe' %></h2>
+          <% if (parent.name) { %><p><%= parent.name %></p><% } %>
+          <% if (parent.pages) { %>
+            <details data-preview="<%= kitten.path %>/<%= parent.side %>/pagina/" data-pages="<%= parent.pages %>">
+              <summary>Visualizar pedigree</summary>
+              <div class="controls">
+                <button type="button" data-previous disabled aria-label="Página anterior">Anterior</button>
+                <span data-page-label aria-live="polite">Página 1 de <%= parent.pages %></span>
+                <button type="button" data-next <%= parent.pages === 1 ? 'disabled' : '' %> aria-label="Próxima página">Próxima</button>
+              </div>
+              <p class="muted" data-status role="status"></p>
+              <div class="preview"><img data-image draggable="false" alt="Página do pedigree <%= parent.side === 'pai' ? 'do pai' : 'da mãe' %>" hidden /></div>
+              <button type="button" data-retry hidden>Tentar novamente</button>
+            </details>
+          <% } else { %>
+            <p class="muted">O pedigree <%= parent.side === 'pai' ? 'do pai' : 'da mãe' %> ainda não foi disponibilizado pelo criador.</p>
+          <% } %>
+        </section>
+      <% }) %>
+    </main>
+    <script src="/js/pedigree-public.js" defer></script>
+  </body>
+</html>

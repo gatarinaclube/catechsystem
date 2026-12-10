@@ -2,6 +2,8 @@ const express = require("express");
 const fs = require("fs");
 const multer = require("multer");
 const path = require("path");
+const { randomUUID } = require("node:crypto");
+const { PEDIGREE_DIR, pedigreePath, validatePedigree } = require("../utils/kittenPedigree");
 const { dataOwnerScope } = require("../utils/access");
 const { getFileUploadLimit, validateFilesForRole } = require("../utils/planLimits");
 const { selectedBreedsFromSettings } = require("../utils/userPreferences");
@@ -257,6 +259,44 @@ function kittenMotherNameWithoutCattery(cat) {
 
 module.exports = (prisma, requireAuth, requirePermission) => {
   const router = express.Router();
+  const pedigreeUpload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: getFileUploadLimit("ADMIN").bytes, files: 1 },
+    fileFilter: (_req, file, cb) => cb(file.mimetype === "application/pdf" ? null : new Error("Envie o pedigree em PDF."), file.mimetype === "application/pdf"),
+  });
+
+  router.post("/admin/kittens/:id/pedigree", requireAuth, requirePermission("admin.kittens"), async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isSafeInteger(id) || id < 1) return res.sendStatus(404);
+    const kitten = await prisma.cat.findFirst({ where: { id, ...dataOwnerScope(req) }, select: { id: true, pedigreeFile: true } });
+    if (!kitten) return res.status(404).send("Filhote não encontrado ou sem permissão de acesso.");
+    pedigreeUpload.single("pedigreeFile")(req, res, async (uploadError) => {
+      let newFile;
+      try {
+        if (uploadError) throw new Error(uploadError.code === "LIMIT_FILE_SIZE" ? `O PDF ultrapassa o limite de ${getFileUploadLimit(req.session?.userRole).label} do seu perfil.` : uploadError.message);
+        let nextPath = null;
+        if (req.body.removePedigree !== "1") {
+          if (!req.file) throw new Error("Selecione o pedigree em PDF para enviar.");
+          validateFilesForRole([req.file], req.session?.userRole);
+          await validatePedigree(req.file.buffer);
+          await fs.promises.mkdir(PEDIGREE_DIR, { recursive: true });
+          const filename = `${randomUUID()}.pdf`;
+          newFile = path.join(PEDIGREE_DIR, filename);
+          await fs.promises.writeFile(newFile, req.file.buffer, { flag: "wx" });
+          nextPath = `/uploads/kitten-pedigrees/${filename}`;
+        }
+        await prisma.cat.update({ where: { id }, data: { pedigreeFile: nextPath } });
+        newFile = null; // The database now owns this file.
+        if (/^\/uploads\/kitten-pedigrees\/[a-f0-9-]+\.pdf$/.test(kitten.pedigreeFile || "")) {
+          await fs.promises.unlink(path.join(PEDIGREE_DIR, path.basename(kitten.pedigreeFile))).catch(() => {});
+        }
+        return res.redirect(`/admin/kittens/${id}?saved=1`);
+      } catch (error) {
+        if (newFile) await fs.promises.unlink(newFile).catch(() => {});
+        return res.redirect(`/admin/kittens/${id}?pedigreeError=${encodeURIComponent(error.message || "Não foi possível salvar o pedigree.")}`);
+      }
+    });
+  });
 
   function handleContractUpload(req, res, next) {
     contractUpload.single("ownerContractFile")(req, res, (err) => {
@@ -332,6 +372,7 @@ module.exports = (prisma, requireAuth, requirePermission) => {
       kittenStatusOptions: KITTEN_STATUS_OPTIONS,
       deathCauseOptions: DEATH_CAUSE_OPTIONS,
       contractUploadLimit: getFileUploadLimit(req.session?.userRole),
+      publicPedigreePath: pedigreePath(kitten?.microchip),
       microchipRequiredNotice: kitten && isBlockedByMissingMicrochip(kitten)
         ? buildMissingMicrochipMessage("Este filhote")
         : null,
@@ -687,7 +728,7 @@ module.exports = (prisma, requireAuth, requirePermission) => {
       }
 
       res.render("admin-kittens/form", {
-        ...(await buildContext(req, mergeLinkedKittenFields(kitten))),
+        ...(await buildContext(req, mergeLinkedKittenFields(kitten), req.query.pedigreeError ? String(req.query.pedigreeError).slice(0, 500) : null)),
         formTitle: "Editar Filhote",
         formAction: `/admin/kittens/${kitten.id}`,
         cancelPath: "/admin/kittens",

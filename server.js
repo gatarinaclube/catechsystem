@@ -244,6 +244,9 @@ app.get("/despesas/opcoes", async (req, res) => {
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
 
+// Public pedigree links also work without a login or an active subscription.
+app.use(require("./modules/pedigree-public")(prisma));
+
 // ---------- SESSÃO ----------
 if (process.env.RENDER) app.set("trust proxy", 1);
 app.use(createPersistentSessionMiddleware(prisma));

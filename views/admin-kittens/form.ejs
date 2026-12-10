@@ -385,6 +385,37 @@
             </div>
           </div>
         </form>
+        <% if (kitten?.id) { %>
+          <section class="content-card" style="margin-top:20px;" aria-labelledby="publicPedigreeTitle">
+            <h2 id="publicPedigreeTitle" class="content-title">Pedigree para clientes</h2>
+            <p>Envie o pedigree em PDF quando receber o documento da Federação Felina Brasileira (FFB). O arquivo ficará disponível para download no link público do filhote.</p>
+            <% if (publicPedigreePath) { %>
+              <div class="field">
+                <label class="field-label" for="publicPedigreeLink">Link público (sem necessidade de login)</label>
+                <input id="publicPedigreeLink" type="url" readonly value="https://www.petgus.com.br<%= publicPedigreePath %>" />
+              </div>
+              <div class="form-actions" style="margin:12px 0;">
+                <button type="button" class="btn" id="copyPedigreeLink">Copiar link</button>
+                <a class="btn" href="<%= publicPedigreePath %>" target="_blank" rel="noopener">Abrir página pública</a>
+              </div>
+            <% } else { %>
+              <p>Cadastre e salve o microchip do filhote para gerar o link público.</p>
+            <% } %>
+            <p><%= kitten.pedigreeFile ? 'Pedigree anexado. Você pode substituir ou remover o documento abaixo.' : 'Pedigree ainda não anexado. Enquanto isso, a página oferece a visualização dos pedigrees disponíveis do pai e da mãe.' %></p>
+            <form method="post" action="/admin/kittens/<%= kitten.id %>/pedigree" enctype="multipart/form-data">
+              <div class="field">
+                <label class="field-label" for="kittenPedigreeFile">Arquivo do pedigree — PDF (até <%= contractUploadLimit.label %>)</label>
+                <input id="kittenPedigreeFile" name="pedigreeFile" type="file" accept="application/pdf,.pdf" />
+              </div>
+              <div class="form-actions" style="margin-top:12px;">
+                <button type="submit" class="btn btn-primary">Enviar pedigree</button>
+                <% if (kitten.pedigreeFile) { %>
+                  <button type="submit" name="removePedigree" value="1" class="btn" onclick="return confirm('Remover o pedigree deste filhote? A página voltará a informar que o documento está pendente.');">Remover pedigree</button>
+                <% } %>
+              </div>
+            </form>
+          </section>
+        <% } %>
         <% if (hasTransferOrigin) { %>
           <dialog id="kittenOriginDialog" class="kitten-origin-dialog" aria-labelledby="kittenOriginTitle">
             <h3 id="kittenOriginTitle" class="content-title">Origem do filhote</h3>
@@ -406,6 +437,17 @@
 
     <script src="/js/ems-data.js"></script>
     <script>
+      document.getElementById("copyPedigreeLink")?.addEventListener("click", async (event) => {
+        const input = document.getElementById("publicPedigreeLink");
+        try {
+          await navigator.clipboard.writeText(input.value);
+          event.currentTarget.textContent = "Link copiado";
+        } catch {
+          input.focus();
+          input.select();
+          document.execCommand("copy");
+        }
+      });
       const ownerClients = <%- JSON.stringify(ownerClients || []) %>;
       const ownerClientSearch = document.getElementById("ownerClientSearch");
       const currentOwnerClientId = document.getElementById("currentOwnerClientId");

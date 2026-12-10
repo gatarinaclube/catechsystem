@@ -17,6 +17,7 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "@napi-rs/canvas": "^1.2.1",
     "@prisma/client": "^6.19.0",
     "archiver": "^7.0.1",
     "bcryptjs": "^3.0.3",
@@ -27,6 +28,7 @@
     "multer": "^2.0.2",
     "nodemailer": "^7.0.13",
     "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438",
     "pdfkit": "^0.17.2",
     "prisma": "^6.19.0",
     "sharp": "^0.35.3"
