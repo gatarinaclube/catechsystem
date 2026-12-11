@@ -1,0 +1,58 @@
+<dialog class="public-trial-dialog" id="publicTrialDialog" aria-labelledby="publicTrialTitle">
+  <button class="public-help-close" type="button" aria-label="Fechar formulário" data-trial-close>&times;</button>
+  <span class="public-form-kicker">Conheça o PetGus</span>
+  <h2 id="publicTrialTitle">Solicite seu teste de 7 dias gratuito</h2>
+  <p>Preencha os dados abaixo. Nossa equipe receberá sua solicitação e entrará em contato por e-mail.</p>
+  <p class="public-trial-status" data-trial-status role="status" aria-live="polite"></p>
+  <form action="/contato" method="post" data-trial-form>
+    <fieldset data-trial-fields>
+      <div class="public-trial-grid">
+        <label class="public-trial-wide" for="trialName">Nome completo (obrigatório)
+          <input id="trialName" name="name" autocomplete="name" maxlength="160" required autofocus />
+        </label>
+        <label for="trialEmail">E-mail (obrigatório)
+          <input id="trialEmail" name="email" type="email" autocomplete="email" maxlength="254" required />
+        </label>
+        <label for="trialPhone">Telefone (obrigatório)
+          <input id="trialPhone" name="phone" type="tel" autocomplete="tel" placeholder="Inclua o código de área" maxlength="40" required />
+        </label>
+        <label class="public-trial-wide" for="trialCountry">País (obrigatório)
+          <select id="trialCountry" name="country" autocomplete="country" required>
+            <option value="">Selecione o país</option>
+            <% (typeof trialCountries !== 'undefined' ? trialCountries : []).forEach(country => { %>
+              <option value="<%= country.code %>"><%= country.name %></option>
+            <% }) %>
+          </select>
+        </label>
+        <label for="trialState" data-trial-state-field hidden>Estado (obrigatório)
+          <select id="trialState" name="state" autocomplete="address-level1" disabled>
+            <option value="">Selecione o estado</option>
+            <% (typeof brazilStates !== 'undefined' ? brazilStates : []).forEach(state => { %>
+              <option value="<%= state.code %>"><%= state.name %></option>
+            <% }) %>
+          </select>
+        </label>
+        <label for="trialCity" data-trial-city-field hidden>Município (obrigatório)
+          <select id="trialCity" name="city" autocomplete="address-level2" disabled>
+            <option value="">Selecione o município</option>
+          </select>
+        </label>
+        <div class="public-trial-wide" data-trial-city-error hidden>
+          <p>Não foi possível carregar os municípios. Tente novamente ou envie sua solicitação para contato@gatarina.com.br.</p>
+          <button type="button" data-trial-city-retry>Carregar municípios novamente</button>
+        </div>
+        <label for="trialCattery">Nome do gatil (opcional)
+          <input id="trialCattery" name="catteryName" maxlength="160" />
+        </label>
+        <label for="trialBreed">Raça que cria (opcional)
+          <input id="trialBreed" name="breed" maxlength="160" />
+        </label>
+        <label class="public-trial-wide" for="trialNeeds">Quais são suas necessidades? (opcional)
+          <textarea id="trialNeeds" name="needs" rows="4" maxlength="3000"></textarea>
+        </label>
+      </div>
+      <button class="public-primary-button" type="submit" data-trial-submit>Enviar solicitação</button>
+    </fieldset>
+  </form>
+  <p class="public-contact-email">Contato: <a href="mailto:contato@gatarina.com.br">contato@gatarina.com.br</a></p>
+</dialog>

@@ -465,6 +465,41 @@
   overflow-wrap: anywhere;
 }
 
+.public-site-body button.public-primary-button {
+  border: 0;
+  cursor: pointer;
+  font-size: inherit;
+}
+
+.public-trial-dialog {
+  position: relative;
+  width: min(680px, calc(100vw - 32px));
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  border: 0;
+  border-radius: 20px;
+  padding: 32px;
+  color: var(--public-ink);
+  background: #fff;
+}
+
+.public-trial-dialog::backdrop { background: rgba(7, 21, 35, .75); }
+.public-trial-dialog h2 { margin: 12px 28px 12px 0; line-height: 1.25; }
+.public-trial-dialog fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.public-trial-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin: 20px 0; }
+.public-trial-wide { grid-column: 1 / -1; }
+.public-trial-grid label { display: grid; gap: 8px; font-size: 14px; font-weight: 700; }
+.public-trial-grid input, .public-trial-grid select, .public-trial-grid textarea { box-sizing: border-box; width: 100%; min-width: 0; border: 1px solid #b7c4d1; border-radius: 8px; padding: 10px; color: #17212f; background: #fff; font: inherit; }
+.public-trial-grid textarea { resize: vertical; }
+.public-trial-dialog [hidden] { display: none !important; }
+.public-trial-status { line-height: 1.6; }
+.public-trial-status.error { color: #a52222; }
+.public-trial-status.success { color: #176434; }
+@media (max-width: 540px) {
+  .public-trial-dialog { padding: 24px 18px; }
+  .public-trial-grid { grid-template-columns: 1fr; }
+}
+
 .public-partner-bands {
   display: grid;
   gap: 0;

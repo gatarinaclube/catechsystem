@@ -35,7 +35,6 @@ const {
   classifyOperationalCat,
 } = require("./utils/cattery-admin");
 const { sendStatusEmail } = require("./utils/mailer");
-const { PETGUS_CONTACT_EMAIL, normalizePetgusContact } = require("./utils/petgusContact");
 const associationDeclaration = require("./utils/associationDeclaration");
 const { hasAssociationConsent, createApplicationSnapshot, sendApplicationCopies } = require("./utils/associationApplication");
 const { buildVaccineDueItems } = require("./utils/vaccines");
@@ -1156,6 +1155,8 @@ app.get("/", (req, res) => {
     user: req.user,
     plans: commercialPlanList(),
     contactStatus: req.query.contato || null,
+    trialCountries: require("./utils/trialRequest").TRIAL_COUNTRIES,
+    brazilStates: require("./utils/trialRequest").BRAZIL_STATES,
     seo: baseSeo({
       title: "PetGus - Gestão Completa para Gatil",
       description: "Sistema completo para gestão de gatil com cadastro de reprodutores, ninhadas, filhotes, vacinas, tratamentos, exames, vitrine pública, CRM, financeiro, relatórios e documentos.",
@@ -1454,46 +1455,7 @@ function gatofiliaBaseUrl() {
   return (process.env.GATOFILIA_PUBLIC_URL || "https://www.gatofilia.com.br").replace(/\/$/, "");
 }
 
-app.post("/contato", async (req, res) => {
-  const name = String(req.body.name || "").trim();
-  const email = String(req.body.email || "").trim();
-  const phone = formatPhone(req.body.phone);
-  const petgusContactEmail = normalizePetgusContact(process.env.PETGUS_CONTACT_EMAIL) || PETGUS_CONTACT_EMAIL;
-
-  if (!name || !email || !phone) {
-    return res.redirect("/?contato=erro#contato");
-  }
-
-  try {
-    await prisma.petgusPublicLead.create({
-      data: {
-        name,
-        email: email.toLowerCase(),
-        phone,
-      },
-    });
-
-    await sendStatusEmail({
-      to: petgusContactEmail,
-      subject: "Novo contato pelo site PetGus",
-      html: `
-        <div style="font-family:Arial,sans-serif;color:#1f2933;line-height:1.6">
-          <h2>Novo pedido de informações</h2>
-          <p>Uma pessoa preencheu o formulário de contato da página pública do PetGus.</p>
-          <p><strong>Nome:</strong> ${escapePublicContactValue(name)}</p>
-          <p><strong>E-mail:</strong> ${escapePublicContactValue(email)}</p>
-          <p><strong>Telefone:</strong> ${escapePublicContactValue(phone)}</p>
-        </div>
-      `,
-      replyTo: email,
-    });
-
-    return res.redirect("/?contato=ok#contato");
-  } catch (err) {
-    console.error("Erro ao enviar contato público:", err);
-    return res.redirect("/?contato=erro#contato");
-  }
-});
+app.post("/contato", require("./modules/public-trial")(prisma));
 
 function petgusLeadRedirect(req) {
   return req.get("Referer") || "/admin/petgus-publica";
