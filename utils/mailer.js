@@ -1,6 +1,7 @@
 const nodemailer = require("nodemailer");
+const { normalizePetgusContact } = require("./petgusContact");
 
-const DEFAULT_PETGUS_FROM = "PetGus <petgus@gatofilia.com.br>";
+const DEFAULT_PETGUS_FROM = "PetGus <contato@gatarina.com.br>";
 
 function envValue(...names) {
   for (const name of names) {
@@ -30,7 +31,7 @@ function getTransporter(customConfig = null) {
 
 async function sendStatusEmail({ to, subject, html, smtpConfig = null, from = null, attachments = [], replyTo = null }) {
   const transporter = getTransporter(smtpConfig);
-  const sender = from || smtpConfig?.from || envValue("PETGUS_MAIL_FROM") || DEFAULT_PETGUS_FROM;
+  const sender = from || smtpConfig?.from || normalizePetgusContact(envValue("PETGUS_MAIL_FROM")) || DEFAULT_PETGUS_FROM;
 
   await transporter.sendMail({
     from: sender,

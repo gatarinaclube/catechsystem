@@ -426,6 +426,45 @@
   line-height: 1.35;
 }
 
+.public-microchip-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 300px);
+  align-items: center;
+  gap: 32px;
+  padding: 48px max(24px, calc((100vw - 1180px) / 2));
+  background: linear-gradient(120deg, #e0f4ff, #fff8ef);
+  border-top: 3px solid var(--public-cyan);
+  border-bottom: 1px solid rgba(0, 111, 168, 0.18);
+}
+
+.public-microchip-section h2 {
+  margin: 12px 0;
+  font-size: clamp(26px, 4vw, 36px);
+  line-height: 1.2;
+  color: var(--public-blue-dark);
+}
+
+.public-microchip-section p {
+  margin: 0;
+  max-width: 720px;
+  line-height: 1.7;
+  color: var(--public-muted);
+}
+
+.public-microchip-actions {
+  display: grid;
+  gap: 12px;
+}
+
+.public-microchip-section .public-secondary-button {
+  color: var(--public-blue-dark);
+  background: #fff;
+}
+
+.public-contact-email a {
+  overflow-wrap: anywhere;
+}
+
 .public-partner-bands {
   display: grid;
   gap: 0;
@@ -1553,6 +1592,7 @@
 
 @media (max-width: 1020px) {
   .public-hero,
+  .public-microchip-section,
   .public-contact-layout {
     grid-template-columns: 1fr;
   }
@@ -1616,6 +1656,7 @@
   }
 
   .public-hero,
+  .public-microchip-section,
   .public-system-section,
   .public-plans-section,
   .public-contact-section {

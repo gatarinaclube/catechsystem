@@ -35,6 +35,7 @@ const {
   classifyOperationalCat,
 } = require("./utils/cattery-admin");
 const { sendStatusEmail } = require("./utils/mailer");
+const { PETGUS_CONTACT_EMAIL, normalizePetgusContact } = require("./utils/petgusContact");
 const associationDeclaration = require("./utils/associationDeclaration");
 const { hasAssociationConsent, createApplicationSnapshot, sendApplicationCopies } = require("./utils/associationApplication");
 const { buildVaccineDueItems } = require("./utils/vaccines");
@@ -1457,7 +1458,7 @@ app.post("/contato", async (req, res) => {
   const name = String(req.body.name || "").trim();
   const email = String(req.body.email || "").trim();
   const phone = formatPhone(req.body.phone);
-  const petgusContactEmail = process.env.PETGUS_CONTACT_EMAIL || "petgus@gatofilia.com.br";
+  const petgusContactEmail = normalizePetgusContact(process.env.PETGUS_CONTACT_EMAIL) || PETGUS_CONTACT_EMAIL;
 
   if (!name || !email || !phone) {
     return res.redirect("/?contato=erro#contato");

@@ -32,8 +32,7 @@
       </a>
       <nav class="public-site-nav" aria-label="Menu principal">
         <a href="#inicial">Inicial</a>
-        <a href="/planos">Planos</a>
-        <a href="/microchip"><span aria-hidden="true">⌕</span> Microchip</a>
+        <a href="/microchip"><span aria-hidden="true">⌕</span> Pesquisar / cadastrar microchip</a>
         <a href="/login">Login</a>
         <a href="#contato">Contato</a>
       </nav>
@@ -49,9 +48,10 @@
             em uma experiência feita para criadores que querem apresentar um gatil sério,
             moderno e bem administrado.
           </p>
+          <p>Entre em contato por e-mail e solicite seu teste de 7 dias gratuito.</p>
           <div class="public-hero-actions">
-            <a class="public-primary-button" href="/planos">Testar Premium por 7 dias</a>
-            <a class="public-secondary-button" href="/planos">Conhecer planos</a>
+            <a class="public-primary-button" href="mailto:contato@gatarina.com.br?subject=Solicitar%20teste%20gratuito%20de%207%20dias">Solicitar teste por e-mail</a>
+            <a class="public-secondary-button" href="/microchip">Pesquisar ou cadastrar microchip</a>
           </div>
         </div>
 
@@ -73,27 +73,19 @@
         </aside>
       </section>
 
-      <section class="public-partner-bands" aria-label="Projetos parceiros">
-        <article class="public-partner-band public-partner-band-gatofilia">
-          <a class="public-partner-band-logo" href="https://www.gatofilia.com.br/" target="_blank" rel="noopener" aria-label="Conhecer a Gatofilia">
-            <img
-              src="/uploads/academy/gatofilia-main-logo-360.png"
-              srcset="/uploads/academy/gatofilia-main-logo-360.png 1x, /uploads/academy/gatofilia-main-logo-620.png 2x"
-              alt="Gatofilia"
-              width="360"
-              height="360"
-              loading="lazy"
-              decoding="async"
-            />
-          </a>
-          <div>
-            <span class="public-eyebrow">Educação para criadores</span>
-            <h2>Conheça a Gatofilia</h2>
-            <p>Uma jornada de conhecimento para criadores e futuros criadores de gatos que buscam excelência, gestão e reconhecimento.</p>
-          </div>
-          <a class="public-partner-band-button" href="https://www.gatofilia.com.br/" target="_blank" rel="noopener">Acessar Gatofilia</a>
-        </article>
+      <section class="public-microchip-section" aria-labelledby="publicMicrochipTitle">
+        <div>
+          <span class="public-eyebrow">Identificação animal</span>
+          <h2 id="publicMicrochipTitle">Pesquise ou cadastre um microchip</h2>
+          <p>Encontrou um animal com microchip? Consulte o número. Se o animal é seu, cadastre o microchip e mantenha as informações atualizadas para facilitar o contato em caso de perda ou localização.</p>
+        </div>
+        <div class="public-microchip-actions">
+          <a class="public-primary-button" href="/microchip#buscar">Pesquisar microchip</a>
+          <a class="public-secondary-button" href="/microchip#cadastrar">Cadastrar microchip</a>
+        </div>
+      </section>
 
+      <section class="public-partner-bands" aria-label="Projetos parceiros">
         <article class="public-partner-band public-partner-band-gatarina">
           <a class="public-partner-band-logo public-partner-band-logo-wide" href="https://www.gatarina.com.br/" target="_blank" rel="noopener" aria-label="Conhecer o Gatarina">
             <img
@@ -235,49 +227,26 @@
             <span class="public-eyebrow">Contato</span>
             <h2>Pronto para deixar seu gatil mais profissional?</h2>
             <p>
-              Acesse o sistema, escolha um plano ou entre pelo login de associados Gatarina.
-              A plataforma está pronta para crescer junto com a rotina do seu gatil.
+              Entre em contato por e-mail e solicite seu teste de 7 dias gratuito.
+              Nossa equipe orientará você sobre o acesso ao sistema.
             </p>
             <div class="public-hero-actions">
-              <a class="public-primary-button" href="/planos">Iniciar teste</a>
+              <a class="public-primary-button" href="mailto:contato@gatarina.com.br?subject=Solicitar%20teste%20gratuito%20de%207%20dias">Solicitar teste por e-mail</a>
               <a class="public-secondary-button" href="/login-gatarina">Login associados</a>
             </div>
           </div>
 
-          <form class="public-contact-form" action="/contato" method="post">
+          <div class="public-contact-form">
             <div>
               <span class="public-form-kicker">Receba mais informações</span>
               <h3>Fale com a equipe PetGus</h3>
             </div>
 
-            <% if (contactStatus === "ok") { %>
-              <div class="public-form-alert public-form-alert-success">
-                Contato enviado com sucesso. Em breve retornaremos.
-              </div>
-            <% } %>
-            <% if (contactStatus === "erro") { %>
-              <div class="public-form-alert public-form-alert-error">
-                Não foi possível enviar agora. Confira os dados e tente novamente.
-              </div>
-            <% } %>
-
-            <label>
-              <span>Nome</span>
-              <input type="text" name="name" autocomplete="name" required />
-            </label>
-            <label>
-              <span>E-mail</span>
-              <input type="email" name="email" autocomplete="email" required />
-            </label>
-            <label>
-              <span>Telefone</span>
-              <input type="tel" name="phone" autocomplete="tel" required />
-            </label>
-            <button type="submit">Quero receber informações</button>
+            <p>Para solicitar seu teste gratuito, tirar dúvidas ou receber suporte, envie um e-mail para nossa equipe.</p>
             <p class="public-contact-email">
-              E-mail: <a href="mailto:petgus@gatofilia.com.br">petgus@gatofilia.com.br</a>
+              E-mail: <a href="mailto:contato@gatarina.com.br">contato@gatarina.com.br</a>
             </p>
-          </form>
+          </div>
         </div>
       </section>
 
@@ -286,10 +255,9 @@
           <button class="public-help-close" type="button" aria-label="Fechar ajuda" data-help-close>&times;</button>
           <span class="public-form-kicker">Ajuda</span>
           <h2>Contato PetGus</h2>
-          <p>Para suporte, dúvidas sobre planos ou informações sobre o sistema:</p>
+          <p>Para suporte, solicitar seu teste gratuito ou receber informações sobre o sistema, entre em contato por e-mail:</p>
           <div class="public-help-links">
-            <a href="mailto:petgus@gatofilia.com.br">petgus@gatofilia.com.br</a>
-            <a href="https://wa.me/5549933816900" target="_blank" rel="noopener">+55 49 93381-6900</a>
+            <a href="mailto:contato@gatarina.com.br">contato@gatarina.com.br</a>
           </div>
         </div>
       </dialog>
@@ -302,7 +270,6 @@
         <button type="button" data-help-open>Ajuda</button>
       </div>
     </footer>
-    <script src="/js/document-masks.js"></script>
     <script>
       (function () {
         var dialog = document.getElementById("publicHelpDialog");

@@ -1,4 +1,12 @@
 (function () {
+  function openLinkedSection() {
+    const section = document.getElementById(window.location.hash.slice(1));
+    if (section && section.tagName === "DETAILS") section.open = true;
+  }
+
+  openLinkedSection();
+  window.addEventListener("hashchange", openLinkedSection);
+
   function onlyDigits(value) {
     return String(value || "").replace(/\D/g, "").slice(0, 15);
   }

@@ -95,7 +95,7 @@ function supportBlock() {
   return `
     <p style="margin-top:18px;">
       Se quiser ajuda para configurar o sistema, tirar dúvidas ou receber orientação de uso, fale conosco:
-      <br><strong>E-mail:</strong> petgus@gatofilia.com.br
+      <br><strong>E-mail:</strong> contato@gatarina.com.br
     </p>
   `;
 }

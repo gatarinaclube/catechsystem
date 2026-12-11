@@ -245,9 +245,9 @@ const HELP_SECTIONS = [
       },
       {
         title: "Contato de suporte",
-        tags: ["suporte", "ajuda", "whatsapp"],
+        tags: ["suporte", "ajuda", "e-mail"],
         content:
-          "Para suporte do PetGus, entre em contato pelo e-mail petgus@gatofilia.com.br ou WhatsApp +55 49 93381-6900.",
+          "Para suporte do PetGus, entre em contato pelo e-mail contato@gatarina.com.br.",
       },
     ],
   },
