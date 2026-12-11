@@ -300,17 +300,15 @@
             <div class="welcome-sub">Preferências do login para dados do gatil, raças e exames.</div>
           </div>
           <div class="actions">
-            <% if (!(typeof initialSetupRequired !== "undefined" && initialSetupRequired)) { %>
-              <a href="/dashboard" class="btn">Voltar</a>
-            <% } %>
+            <a href="/dashboard" class="btn">Voltar</a>
           </div>
         </div>
 
-        <% if (typeof initialSetupRequired !== "undefined" && initialSetupRequired) { %>
+        <% if (typeof initialSetupRecommended !== "undefined" && initialSetupRecommended) { %>
           <div class="content-card" style="border-left:4px solid #f59e0b; margin-bottom:18px; background:#fff7ed;">
-            <div class="content-title">Configuração inicial obrigatória</div>
+            <div class="content-title">Personalize seu sistema</div>
             <div class="content-sub">
-              Antes de acessar os demais módulos, salve esta página de Configurações. Aqui você define os dados básicos do gatil, raças, exames e preferências usadas em todo o sistema.
+              Recomendamos preencher os dados do gatil, raças, exames e preferências para facilitar sua navegação, os registros e a utilização do sistema. Você pode continuar usando os demais módulos e configurar quando desejar.
             </div>
           </div>
         <% } %>

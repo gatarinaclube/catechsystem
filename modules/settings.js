@@ -315,10 +315,7 @@ module.exports = (prisma, requireAuth, requirePermission) => {
       const expensePublicToken = showQuickFinanceLinks
         ? await ensureExpensePublicToken(prisma, req.user)
         : null;
-      const initialSetupRequired = req.query.initial === "1" || !savedSettings;
-      if (savedSettings) {
-        req.session.initialSettingsSaved = true;
-      }
+      const initialSetupRecommended = !savedSettings;
       const modulePreferenceRows = modulePreferenceRowsForRole(req.session.userRole, settings.modulePreferences);
       const microchipInventory = await loadMicrochipInventory(prisma, req.session.userId);
 
@@ -328,7 +325,7 @@ module.exports = (prisma, requireAuth, requirePermission) => {
         settings,
         microchipInventory,
         formatMicrochipDisplay,
-        initialSetupRequired,
+        initialSetupRecommended,
         showQuickFinanceLinks,
         expensePublicLink: expensePublicToken ? buildAbsoluteUrl(req, `/despesas/u/${expensePublicToken}`) : "",
         membershipOptions: MEMBERSHIP_OPTIONS,
@@ -593,7 +590,6 @@ module.exports = (prisma, requireAuth, requirePermission) => {
           "updatedAt" = CURRENT_TIMESTAMP
       `;
 
-      req.session.initialSettingsSaved = true;
       req.session.modulePreferences = settings.modulePreferences;
       res.redirect("/settings?saved=1");
     } catch (err) {
@@ -614,7 +610,7 @@ module.exports = (prisma, requireAuth, requirePermission) => {
         settings,
         microchipInventory: [],
         formatMicrochipDisplay,
-        initialSetupRequired: !savedSettingsBefore,
+        initialSetupRecommended: !savedSettingsBefore,
         showQuickFinanceLinks,
         expensePublicLink,
         membershipOptions: MEMBERSHIP_OPTIONS,

@@ -221,6 +221,7 @@ async function notifyNewUser(prisma, user) {
 }
 
 async function notifyUserRegistrationConfirmation(user) {
+  const awaitsApproval = user.accountOrigin === "ASSOCIATE" && user.approvalStatus === "INDEFERIDO" && !user.subscriptionStatus;
   const loginPath = user.accountOrigin === "ACADEMY"
     ? "/academy/login"
     : user.accountOrigin === "NON_ASSOCIATE"
@@ -237,7 +238,9 @@ async function notifyUserRegistrationConfirmation(user) {
       <p><strong>E-mail:</strong> ${escapeHtml(user.email)}</p>
       <p><strong>Telefone:</strong> ${escapeHtml(user.phones || "-")}</p>
       <p><strong>Gatil FIFe:</strong> ${escapeHtml(user.hasFifeCattery === "YES" ? (user.fifeCatteryName || "Sim") : "Não")}</p>
-      ${hasPendingEmailVerification
+      ${awaitsApproval
+        ? "<p>Sua solicitação foi enviada ao Gatarina Clube e aguarda análise do administrador. Em breve o clube entrará em contato.</p><p>Sua conta foi criada, mas o login permanecerá bloqueado até a aprovação. Não foi iniciado nenhum teste gratuito.</p>"
+        : hasPendingEmailVerification
         ? "<p>Para liberar o primeiro acesso, confirme seu e-mail pelo link de validação que enviamos em seguida.</p>"
         : `<p>Acesse o sistema em: <a href="${appUrl(loginPath)}">${appUrl(loginPath)}</a></p>`}
     `,

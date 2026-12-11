@@ -396,21 +396,6 @@ function isAdminViewAsActivityRequest(req) {
   return ["GET", "HEAD"].includes(String(req.method || "").toUpperCase());
 }
 
-function isInitialSetupAllowedPath(pathValue) {
-  const currentPath = String(pathValue || "");
-  const allowedPrefixes = [
-    "/settings",
-    "/ajuda",
-    "/logout",
-    "/login",
-    "/billing",
-    "/associacao",
-    "/admin/view-as/stop",
-  ];
-
-  return allowedPrefixes.some((prefix) => currentPath === prefix || currentPath.startsWith(`${prefix}/`));
-}
-
 function getSessionStoreRows(sessionStore) {
   return new Promise((resolve) => {
     if (!sessionStore || typeof sessionStore.all !== "function") {
@@ -972,6 +957,12 @@ async function handleSystemLogin(req, res, loginKind) {
       return res.render("login", loginViewOptions(loginKind, { error: "Usuário ou senha inválidos" }));
     }
 
+    if (user.accountOrigin === "ASSOCIATE" && user.approvalStatus === "INDEFERIDO" && !user.subscriptionStatus) {
+      return res.render("login", loginViewOptions(loginKind, {
+        error: "Sua solicitação de cadastro aguarda aprovação do administrador. Em breve o clube entrará em contato.",
+      }));
+    }
+
     if (needsEmailVerification(user)) {
       return res.render("login", loginViewOptions(loginKind, {
         error: "Confirme seu cadastro pelo link enviado ao seu e-mail para acessar pela primeira vez.",
@@ -1111,33 +1102,6 @@ app.use(async (req, res, next) => {
     }
 
     next();
-  } catch (err) {
-    next(err);
-  }
-});
-
-app.use(async (req, res, next) => {
-  try {
-    if (!req.session?.userId || !req.user) return next();
-    if (req.session.initialSettingsSaved) return next();
-    if (isInitialSetupAllowedPath(req.path)) return next();
-    if (req.session.adminViewAs) return next();
-    if (associationPaymentStatus(req.user) || commercialPaymentStatus(req.user)) return next();
-
-    const role = normalizeRole(req.user.role || req.session.userRole);
-    if (isAdminRole(role) || role === ROLES.CATBREED) return next();
-
-    const settings = await prisma.userSettings.findUnique({
-      where: { userId: req.user.id },
-      select: { id: true },
-    });
-
-    if (settings) {
-      req.session.initialSettingsSaved = true;
-      return next();
-    }
-
-    return res.redirect("/settings?initial=1");
   } catch (err) {
     next(err);
   }
@@ -1879,8 +1843,6 @@ const {
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
-    const verification = createEmailVerificationToken();
-
     let clubsValue = null;
     if (Array.isArray(clubs)) {
       clubsValue = clubs.join(", ");
@@ -1901,12 +1863,12 @@ const registrationData = {
     password: passwordHash,
     role: ROLES.ASSOCIADO_A,
     clubs: clubsValue,
-    approvalStatus: "DEFERIDO",
+    approvalStatus: "INDEFERIDO",
     accountOrigin: "ASSOCIATE",
     selectedPlan: ROLES.ASSOCIADO_A,
-    subscriptionStatus: "PENDING_ASSOCIATION_PAYMENT",
-    emailVerificationToken: verification.tokenHash,
-    emailVerificationExpiresAt: verification.expiresAt,
+    subscriptionStatus: null,
+    trialEndsAt: null,
+    planActivatedAt: null,
 
     hasFifeCattery: hasFifeCattery || "NO",
     fifeCatteryName:
@@ -1928,11 +1890,10 @@ try {
 }
 await notifyNewUser(prisma, createdUser);
 await notifyUserRegistrationConfirmation(createdUser);
-await sendEmailVerification(req, createdUser, verification.token, "/login-gatarina");
 
     return res.render("register", {
       error: null,
-      success: "Cadastro recebido. Enviamos um e-mail de confirmação; clique no link para validar seu cadastro antes de acessar.",
+      success: "Solicitação de cadastro recebida. Sua conta foi criada e o login ficará disponível após a aprovação do administrador. Em breve o clube entrará em contato.",
     });
   } catch (err) {
     console.error("Erro no cadastro:", err);

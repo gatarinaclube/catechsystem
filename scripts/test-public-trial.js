@@ -6,7 +6,11 @@ const ejs = require("ejs");
 const { TRIAL_COUNTRIES, BRAZIL_STATES, parseTrialRequest, trialRequestHtml } = require("../utils/trialRequest");
 
 const sent = [];
-require("../utils/mailer").sendStatusEmail = async message => sent.push(message);
+let deliveryError = null;
+require("../utils/mailer").sendStatusEmail = async message => {
+  if (deliveryError) throw deliveryError;
+  sent.push(message);
+};
 const trialHandler = require("../modules/public-trial");
 
 function fixture(overrides = {}) {
@@ -66,6 +70,36 @@ test("ambos os botões abrem o formulário com países, estados e campos obrigat
   assert.match(html, /value="BR">Brasil/);
   assert.match(html, /value="SC">Santa Catarina/);
   for (const field of ["name", "email", "phone", "country", "state", "city", "catteryName", "breed", "needs"]) assert.ok(html.includes(`name="${field}"`));
+});
+
+test("falha no e-mail informa que a solicitação está salva e não confirma entrega", async () => {
+  let writes = 0;
+  let code;
+  let result;
+  deliveryError = Object.assign(new Error("SMTP não configurado corretamente"), { code: "SMTP_NOT_CONFIGURED" });
+  const prisma = { petgusPublicLead: { create: async () => { writes++; return { id: 42 }; } } };
+  try {
+    await trialHandler(prisma)({ body: fixture() }, { status(value) { code = value; return this; }, json(value) { result = value; } });
+    assert.equal(writes, 1);
+    assert.equal(code, 502);
+    assert.equal(result.saved, true);
+    assert.ok(result.error.includes("Não é necessário preencher novamente"));
+    assert.equal(result.message, undefined);
+  } finally {
+    deliveryError = null;
+  }
+});
+
+test("falha no banco não tenta enviar e-mail nem informa que a solicitação foi registrada", async () => {
+  const count = sent.length;
+  let code;
+  let result;
+  const prisma = { petgusPublicLead: { create: async () => { throw Object.assign(new Error("Banco indisponível"), { code: "P1001" }); } } };
+  await trialHandler(prisma)({ body: fixture() }, { status(value) { code = value; return this; }, json(value) { result = value; } });
+  assert.equal(code, 500);
+  assert.equal(sent.length, count);
+  assert.equal(result.saved, undefined);
+  assert.equal(result.message, undefined);
 });
 
 test("país estrangeiro oculta localização e respostas atrasadas de municípios não contaminam a seleção", async () => {

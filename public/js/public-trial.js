@@ -84,7 +84,10 @@
     try {
       const response = await fetch(form.action, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body) });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Não foi possível enviar sua solicitação.");
+      if (!response.ok) {
+        if (result.saved) form.hidden = true;
+        throw new Error(result.error || "Não foi possível enviar sua solicitação.");
+      }
       status.textContent = result.message;
       status.classList.add("success");
       form.hidden = true;

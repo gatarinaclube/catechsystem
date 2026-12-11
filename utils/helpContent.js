@@ -7,7 +7,7 @@ const HELP_SECTIONS = [
         title: "Configuração inicial",
         tags: ["primeiro acesso", "configurações", "gatil"],
         content:
-          "No primeiro acesso, salve a pagina Configurações antes de usar os demais módulos. Informe dados do gatil, logo, raças criadas, exames usados, dados do veterinário quando houver e preferências de vacina.",
+          "Recomendamos preencher a página Configurações para facilitar a navegação, os registros e a utilização do sistema. Informe dados do gatil, logo, raças criadas, exames usados, dados do veterinário quando houver e preferências de vacina. A configuração é opcional e pode ser realizada a qualquer momento, sem bloquear os demais módulos.",
       },
       {
         title: "Fluxo básico de uso",

@@ -63,6 +63,14 @@ test("falha de uma cópia não impede a outra e a tentativa seguinte envia só a
   assert.ok(emails.every((message) => message.attachments[0].content.subarray(0, 4).toString() === "%PDF"));
   assert.ok(emails[0].html.includes("Maria &lt;Teste&gt;"));
   assert.ok(!emails[0].html.includes("SECRET_TOKEN"));
+  for (const message of emails) {
+    assert.equal((message.html.match(/<strong>ACEITO:<\/strong>/g) || []).length, 2);
+    for (const acceptance of declaration.acceptances) assert.ok(message.html.includes(acceptance));
+    for (const rule of declaration.rules) assert.ok(message.html.includes(rule));
+    for (const link of declaration.links) assert.ok(message.html.includes(link.url));
+    assert.ok(message.html.includes("23/10/2026, 12:30:00 (Brasília)"));
+    assert.ok(message.html.includes("Protocolo: 7"));
+  }
   failingRecipient = null;
   emails.length = 0;
   await helpers.sendApplicationCopies(prisma, application);
@@ -102,6 +110,52 @@ test("registro rejeita aceite ausente e grava solicitação junto com o usuário
   assert.equal(createArgs.data.associationApplication.create.data.email, "maria@example.com");
   assert.equal(createArgs.data.associationApplication.create.data.password, undefined);
   assert.equal(createArgs.include.associationApplication, true);
+  assert.equal(createArgs.data.approvalStatus, "INDEFERIDO");
+  assert.equal(createArgs.data.subscriptionStatus, null);
+  assert.equal(createArgs.data.trialEndsAt, null);
+  assert.equal(createArgs.data.planActivatedAt, null);
+  assert.equal(createArgs.data.emailVerificationToken, undefined);
+});
+
+test("login de novo associado é bloqueado até o administrador aprovar, sem iniciar sessão ou teste", async () => {
+  const source = fs.readFileSync(path.join(__dirname, "../server.js"), "utf8");
+  const user = { id: 42, accountOrigin: "ASSOCIATE", approvalStatus: "INDEFERIDO", subscriptionStatus: null, role: "ASSOCIADO_A", password: "HASH" };
+  const context = {
+    prisma: { user: { findUnique: async () => user } },
+    bcrypt: { compare: async () => true },
+    loginViewOptions: (_kind, options) => options,
+    needsEmailVerification: () => false,
+    associationPaymentStatus: () => false,
+    commercialPaymentStatus: () => false,
+    normalizeRole: value => value,
+    clearAdminViewAs() {}, console,
+  };
+  const start = source.indexOf("async function handleSystemLogin");
+  vm.runInNewContext(source.slice(start, source.indexOf("\napp.use(async", start)), context);
+  const req = { body: { email: "maria@example.com", password: "abc" }, session: {} };
+  let output;
+  let redirect;
+  const res = { render(_view, data) { output = data; }, redirect(url) { redirect = url; }, status() { return this; }, send(message) { throw new Error(message); } };
+  await context.handleSystemLogin(req, res, "gatarina");
+  assert.match(output.error, /aguarda aprovação do administrador/);
+  assert.equal(req.session.userId, undefined);
+  assert.equal(redirect, undefined);
+  user.approvalStatus = "DEFERIDO";
+  await context.handleSystemLogin(req, res, "gatarina");
+  assert.equal(req.session.userId, 42);
+  assert.equal(redirect, "/dashboard");
+  assert.equal(user.subscriptionStatus, null);
+});
+
+test("confirmação ao solicitante informa recebimento, contato do clube e aprovação pendente", async () => {
+  const { notifyUserRegistrationConfirmation } = require("../utils/adminNotifications");
+  emails.length = 0;
+  await notifyUserRegistrationConfirmation({ name: "Maria", email: "maria@example.com", accountOrigin: "ASSOCIATE", approvalStatus: "INDEFERIDO", subscriptionStatus: null });
+  assert.equal(emails.length, 1);
+  assert.equal(emails[0].to, "maria@example.com");
+  assert.match(emails[0].html, /Em breve o clube entrará em contato/);
+  assert.match(emails[0].html, /login permanecerá bloqueado até a aprovação/);
+  assert.ok(!emails[0].html.includes("Para liberar o primeiro acesso, confirme"));
 });
 
 test("PDF e reenvio são exclusivos do administrador", async () => {

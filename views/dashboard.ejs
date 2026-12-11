@@ -125,7 +125,15 @@
       <div>
         <div class="content-title">Primeiros passos no PetGus</div>
         <div class="content-sub">
-          Complete a configuração inicial para transformar o sistema na rotina real do seu gatil.
+          <% if (onboarding.steps.some(step => step.href === '/settings' && !step.done)) { %>
+            Recomendamos preencher as Configurações para facilitar sua navegação, os registros e a utilização do sistema.
+            Você pode usar os demais módulos normalmente e configurar quando desejar.
+            <% if (access && access.canAccessSettings) { %>
+              <a href="/settings">Ir para Configurações</a>.
+            <% } %>
+          <% } else { %>
+            Conheça os próximos passos para organizar a rotina do seu gatil no sistema.
+          <% } %>
         </div>
       </div>
       <div class="status-pill is-blue"><%= onboarding.completedCount %>/<%= onboarding.total %> concluídos</div>

@@ -18,7 +18,9 @@ function getTransporter(customConfig = null) {
   const pass = customConfig?.pass || envValue("PETGUS_SMTP_PASS", "SMTP_PASS");
 
   if (!host || !user || !pass) {
-    throw new Error("SMTP não configurado corretamente");
+    const error = new Error("SMTP não configurado corretamente");
+    error.code = "SMTP_NOT_CONFIGURED";
+    throw error;
   }
 
   return nodemailer.createTransport({

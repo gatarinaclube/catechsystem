@@ -75,6 +75,7 @@ function escapeHtml(value) {
 async function sendApplicationCopies(prisma, application) {
   const pdf = await generateApplicationPdf(application);
   const html = `<h2>Solicitação de associação - Gatarina Clube</h2>
+    <p>Recebemos sua solicitação de associação. O cadastro será analisado pelo administrador e em breve o clube entrará em contato. O envio desta solicitação não libera o login automaticamente.</p>
     <p>Protocolo: ${application.id}</p>
     <p>Solicitação e aceite: ${escapeHtml(formatApplicationDate(application.submittedAt))}</p>
     ${applicationFields(application).map(({ label, value }) => `<p><strong>${label}:</strong> ${escapeHtml(value)}</p>`).join("")}
