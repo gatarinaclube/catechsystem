@@ -4,6 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "email:check": "node scripts/check-email.js",
     "prestart": "prisma migrate deploy",
     "start": "npm run version:deploy && node server.js",
     "publicar": "node scripts/publish.js",
